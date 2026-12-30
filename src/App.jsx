@@ -88,20 +88,26 @@ function App() {
     <>
       <Header />
       <main className="container">
-        <div className="toolbar">
-          <button type="button" onClick={() => setShowForm(v => !v)}>
+        <div className="toolbar" role="group" aria-label="Tùy chọn bảng tin">
+          <button type="button" className={showForm ? 'is-active' : undefined}
+            aria-pressed={showForm}
+            onClick={() => setShowForm(v => !v)}>
             {showForm ? 'Đóng biểu mẫu' : 'Tạo bài viết'}
           </button>
-          <button type="button" onClick={() => setShowMap(v => !v)}>
+          <button type="button" className={showMap ? 'is-active' : undefined}
+            aria-pressed={showMap}
+            onClick={() => setShowMap(v => !v)}>
             {showMap ? 'Ẩn bản đồ' : 'Hiện bản đồ'}
           </button>
-          <button type="button" onClick={() => setShowFeed(v => !v)}>
+          <button type="button" className={showFeed ? 'is-active' : undefined}
+            aria-pressed={showFeed}
+            onClick={() => setShowFeed(v => !v)}>
             {showFeed ? 'Ẩn bảng tin' : 'Hiện bảng tin'}
           </button>
         </div>
 
         {showMap && (
-          <section className="map-panel" aria-labelledby="map-title">
+          <section className="map-panel card" aria-labelledby="map-title">
             <div className="map-heading">
               <div>
                 <p className="map-kicker">Kết nối quanh bạn</p>
@@ -113,7 +119,7 @@ function App() {
                 </p>
               )}
             </div>
-            <Suspense fallback={<p role="status">Đang mở bản đồ...</p>}>
+            <Suspense fallback={<p className="status-card" role="status">Đang mở bản đồ...</p>}>
               <MapView onLocationChange={(location) => {
                 setSelectedLocation(location);
                 setAttachLocation(false);
@@ -147,14 +153,14 @@ function App() {
 
         {showForm && (
           <div>
-            {sending && <p>Đang gửi bài viết...</p>}
-            {sendError && <p role="alert">{sendError}</p>}
-            <CreatePostForm onAddPost={handleAddPost} />
+            {sending && <p className="status-card" role="status">Đang gửi bài viết...</p>}
+            {sendError && <p className="alert-card" role="alert">{sendError}</p>}
+            <CreatePostForm onAddPost={handleAddPost} sending={sending} />
           </div>
         )}
 
         <div className="filters">
-          <label htmlFor="topic-filter">Chủ đề: </label>
+          <label htmlFor="topic-filter">Chủ đề:</label>
           <select id="topic-filter" value={selectedTopic}
             onChange={e => setSelectedTopic(e.target.value)}>
             <option>Tất cả</option>
@@ -162,15 +168,18 @@ function App() {
             <option>Công nghệ</option>
             <option>Chia sẻ</option>
           </select>
-          <label>
+          <label className="filter-toggle">
             <input type="checkbox" checked={likedOnly}
               onChange={e => setLikedOnly(e.target.checked)} />
             Chỉ xem bài đã thích
           </label>
+          <span className="filter-summary">
+            Đang hiển thị {filteredPosts.length}/{posts.length} bài viết
+          </span>
         </div>
 
-        {loading && <p role="status">Đang tải bài viết từ API...</p>}
-        {error && <p role="alert">{error}. Đang dùng dữ liệu mẫu.</p>}
+        {loading && <p className="status-card" role="status">Đang tải bài viết từ API...</p>}
+        {error && <p className="alert-card" role="alert">{error}. Đang dùng dữ liệu mẫu.</p>}
         {showFeed && (
           <NewsFeed posts={filteredPosts} onLike={handleLike} />
         )}

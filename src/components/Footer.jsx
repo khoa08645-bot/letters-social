@@ -3,16 +3,19 @@ import { useRef, useState } from "react";
 function Footer() {
   const feedbackRef = useRef(null);
   const [notice, setNotice] = useState("");
+  const [isError, setIsError] = useState(false);
 
   function handleFeedbackSubmit(e) {
     e.preventDefault();
     const rawValue = feedbackRef.current.value.trim();
 
     if (!rawValue) {
+      setIsError(true);
       setNotice("Vui lòng nhập góp ý trước khi gửi.");
       return;
     }
 
+    setIsError(false);
     setNotice(`Đã ghi nhận góp ý: "${rawValue}"`);
     feedbackRef.current.value = "";
   }
@@ -20,21 +23,21 @@ function Footer() {
   return (
     <footer className="footer">
       <p>© 2026 | Letters Social Mini</p>
-      <form onSubmit={handleFeedbackSubmit} style={{ marginTop: "10px" }}>
+      <form className="footer-form" onSubmit={handleFeedbackSubmit}>
+        <label className="sr-only" htmlFor="quick-feedback">Góp ý nhanh cho lớp học</label>
         <input
+          id="quick-feedback"
           ref={feedbackRef}
           type="text"
           placeholder="Góp ý nhanh cho lớp học..."
-          style={{
-            padding: "8px 10px",
-            borderRadius: "6px",
-            border: "1px solid #94a3b8",
-            marginRight: "8px",
-          }}
         />
         <button type="submit">Gửi góp ý</button>
       </form>
-      {notice && <p style={{ fontSize: "13px", marginTop: "8px" }}>{notice}</p>}
+      {notice && (
+        <p className={`footer-notice${isError ? " is-error" : ""}`} role="status">
+          {notice}
+        </p>
+      )}
     </footer>
   );
 }
