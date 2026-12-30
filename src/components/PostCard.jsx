@@ -19,6 +19,12 @@ function PostCard({ post, onLike }) {
           : `${post.content.slice(0, 120)}...`}
       </p>
 
+      {post.location && (
+        <p className="post-location">
+          Có vị trí đính kèm · {post.location.lat.toFixed(5)}, {post.location.lng.toFixed(5)}
+        </p>
+      )}
+
       {isLongPost && (
         <button type="button" onClick={() => setExpanded((value) => !value)}>
           {expanded ? "Thu gọn" : "Xem thêm"}

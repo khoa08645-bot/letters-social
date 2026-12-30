@@ -1,16 +1,22 @@
-# React + Vite
+# Letters Social Mini
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A small React social feed with a location picker.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev
+```
 
-## React Compiler
+## Map
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The map works out of the box with OpenStreetMap tiles and place search (no API key needed). Click a point or search for a place, then optionally attach its coordinates to a new post.
 
-## Expanding the ESLint configuration
+To use Mapbox streets and its geocoder instead, copy `.env.example` to `.env.local` and add a Mapbox **public** access token:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```env
+VITE_MAPBOX_TOKEN=pk.your_public_mapbox_token
+```
+
+Restart the dev server after changing environment variables. Only use a public token restricted to the app's allowed URLs; never put a secret token in this frontend project. `.env.local` is excluded from Git.

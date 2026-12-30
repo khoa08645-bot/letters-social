@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+﻿import { lazy, Suspense, useEffect, useState } from 'react';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import NewsFeed from './components/NewsFeed';
@@ -7,10 +7,15 @@ import { initialPosts } from './data/posts';
 import { getPosts, sendPost } from './services/postServices';
 import './App.css';
 
+const MapView = lazy(() => import('./components/MapView'));
+
 function App() {
   const [posts, setPosts] = useState(initialPosts);
   const [showFeed, setShowFeed] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [attachLocation, setAttachLocation] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState('Tất cả');
   const [likedOnly, setLikedOnly] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -54,10 +59,15 @@ function App() {
       await sendPost(newPost);
       const localPost = {
         id: `local-${Date.now()}`,
-        ...newPost, likes: 0, liked: false, comments: []
+        ...newPost,
+        ...(attachLocation && selectedLocation ? { location: selectedLocation } : {}),
+        likes: 0,
+        liked: false,
+        comments: []
       };
       setPosts(current => [localPost, ...current]);
       setShowForm(false);
+      setAttachLocation(false);
       setShowFeed(true);
       setSelectedTopic('Tất cả');
       setLikedOnly(false);
@@ -82,10 +92,58 @@ function App() {
           <button type="button" onClick={() => setShowForm(v => !v)}>
             {showForm ? 'Đóng biểu mẫu' : 'Tạo bài viết'}
           </button>
+          <button type="button" onClick={() => setShowMap(v => !v)}>
+            {showMap ? 'Ẩn bản đồ' : 'Hiện bản đồ'}
+          </button>
           <button type="button" onClick={() => setShowFeed(v => !v)}>
             {showFeed ? 'Ẩn bảng tin' : 'Hiện bảng tin'}
           </button>
         </div>
+
+        {showMap && (
+          <section className="map-panel" aria-labelledby="map-title">
+            <div className="map-heading">
+              <div>
+                <p className="map-kicker">Kết nối quanh bạn</p>
+                <h2 id="map-title">Bản đồ cộng đồng</h2>
+              </div>
+              {selectedLocation && (
+                <p className="map-coordinates" role="status">
+                  {selectedLocation.lat.toFixed(5)}, {selectedLocation.lng.toFixed(5)}
+                </p>
+              )}
+            </div>
+            <Suspense fallback={<p role="status">Đang mở bản đồ...</p>}>
+              <MapView onLocationChange={(location) => {
+                setSelectedLocation(location);
+                setAttachLocation(false);
+              }} />
+            </Suspense>
+            <div className="map-feedback">
+              <p>
+                {selectedLocation
+                  ? 'Đã chọn một vị trí trên bản đồ.'
+                  : 'Chọn điểm trên bản đồ hoặc tìm một địa điểm.'}
+              </p>
+              {selectedLocation && (
+                <button
+                  type="button"
+                  className={attachLocation ? 'location-button is-attached' : 'location-button'}
+                  onClick={() => {
+                    if (attachLocation) {
+                      setAttachLocation(false);
+                    } else {
+                      setAttachLocation(true);
+                      setShowForm(true);
+                    }
+                  }}
+                >
+                  {attachLocation ? 'Đã gắn vị trí · Bỏ chọn' : 'Dùng vị trí cho bài viết'}
+                </button>
+              )}
+            </div>
+          </section>
+        )}
 
         {showForm && (
           <div>
