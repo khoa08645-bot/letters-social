@@ -18,6 +18,11 @@ const OSM_STYLE = {
   layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
 };
 
+function isAuthError(error) {
+  const message = error?.message || String(error || '');
+  return error?.status === 401 || /access token|unauthorized|401/i.test(message);
+}
+
 function MapView({ onLocationChange }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -27,7 +32,9 @@ function MapView({ onLocationChange }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
+  const [useOsmFallback, setUseOsmFallback] = useState(false);
   const token = import.meta.env.VITE_MAPBOX_TOKEN;
+  const activeToken = useOsmFallback ? '' : token;
 
   useEffect(() => {
     callbackRef.current = onLocationChange;
@@ -55,14 +62,20 @@ function MapView({ onLocationChange }) {
       selectCoordinates(event.lngLat.lng, event.lngLat.lat);
     }
 
-    function handleMapError() {
+    function handleMapError(event) {
+      if (cancelled) return;
+      if (activeToken && isAuthError(event?.error)) {
+        setMapError('Token Mapbox không hợp lệ. Đang dùng bản đồ OpenStreetMap thay thế.');
+        setUseOsmFallback(true);
+        return;
+      }
       setMapError('Không tải được bản đồ. Hãy kiểm tra kết nối mạng hoặc token Mapbox.');
     }
 
     async function initMap() {
       try {
         setMapError('');
-        if (token) {
+        if (activeToken) {
           const [{ default: mapboxgl }, { default: MapboxGeocoder }] = await Promise.all([
             import('mapbox-gl'),
             import('@mapbox/mapbox-gl-geocoder'),
@@ -70,7 +83,7 @@ function MapView({ onLocationChange }) {
           if (cancelled) return;
 
           const map = new mapboxgl.Map({
-            accessToken: token,
+            accessToken: activeToken,
             container: containerRef.current,
             style: 'mapbox://styles/mapbox/streets-v12',
             center: DEFAULT_CENTER,
@@ -80,7 +93,7 @@ function MapView({ onLocationChange }) {
             .setLngLat(DEFAULT_CENTER)
             .addTo(map);
           geocoder = new MapboxGeocoder({
-            accessToken: token,
+            accessToken: activeToken,
             mapboxgl,
             marker: false,
             placeholder: 'Tìm địa điểm...',
@@ -112,9 +125,14 @@ function MapView({ onLocationChange }) {
           mapRef.current = map;
           markerRef.current = marker;
         }
-      } catch {
+      } catch (error) {
         if (!cancelled) {
-          setMapError('Không thể khởi tạo bản đồ. Hãy thử tải lại trang.');
+          if (activeToken && isAuthError(error)) {
+            setMapError('Token Mapbox không hợp lệ. Đang dùng bản đồ OpenStreetMap thay thế.');
+            setUseOsmFallback(true);
+          } else {
+            setMapError('Không thể khởi tạo bản đồ. Hãy thử tải lại trang.');
+          }
         }
       }
     }
@@ -137,7 +155,7 @@ function MapView({ onLocationChange }) {
       mapRef.current = null;
       markerRef.current = null;
     };
-  }, [token]);
+  }, [activeToken]);
 
   async function handleSearch(event) {
     event.preventDefault();
@@ -164,7 +182,7 @@ function MapView({ onLocationChange }) {
   return (
     <>
       {mapError && <p className="map-alert" role="alert">{mapError}</p>}
-      {!token && (
+      {!activeToken && (
         <form className="map-search" onSubmit={handleSearch} role="search">
           <input
             type="search"
